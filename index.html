@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Birthday Surprise</title>
+    <style>
+        /* 1. Canvas & Night Mode Setup */
+        body {
+            background-color: #121212;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .canvas {
+            background: linear-gradient(-45deg, #fce4ec, #f8bbd0, #fce4ec, #fdf2f8);
+            background-size: 400% 400%;
+            animation: gradientBG 10s ease infinite;
+            width: 400px;
+            height: 400px;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            transition: background 0.8s ease-in-out;
+        }
+
+        /* Night Mode Background */
+        .canvas.night-mode {
+            background: linear-gradient(-45deg, #2c3e50, #000000, #1a1a2e);
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* 2. Confetti */
+        .confetti {
+            position: absolute;
+            top: -20px;
+            z-index: 1;
+            opacity: 0;
+            animation: confetti-fall 4s linear infinite;
+        }
+
+        @keyframes confetti-fall {
+            0% { transform: translateY(0) rotate(0deg) translateX(0); opacity: 1; }
+            100% { transform: translateY(420px) rotate(360deg) translateX(0); opacity: 0; }
+        }
+
+        .square { width: 10px; height: 10px; }
+        .circle { width: 10px; height: 10px; border-radius: 50%; }
+        .triangle { 
+            width: 0; height: 0; 
+            border-left: 6px solid transparent; 
+            border-right: 6px solid transparent; 
+            border-bottom: 12px solid #ffeb3b; 
+        }
+
+        .confetti:nth-child(1) { left: 10%; background: #ff4081; animation-delay: 0s; }
+        .confetti:nth-child(2) { left: 30%; background: #40c4ff; animation-delay: 1.5s; }
+        .confetti:nth-child(3) { left: 50%; background: #ffeb3b; animation-delay: 0.5s; }
+        .confetti:nth-child(4) { left: 70%; background: #7c4dff; animation-delay: 2.5s; }
+        .confetti:nth-child(5) { left: 90%; background: #69f0ae; animation-delay: 1s; }
+
+        /* 3. Cake Section */
+        .cake-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 10;
+            animation: float 3s ease-in-out infinite 2.5s;
+            position: relative;
+        }
+
+        .plate, .layer, .candle {
+            opacity: 0;
+            animation: fallIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .plate { animation-delay: 0.2s; width: 150px; height: 10px; background: #ccc; border-radius: 10px; }
+        .layer-bottom { animation-delay: 0.7s; background: #8d6e63; width: 120px; height: 40px; position: relative; border-radius: 5px 5px 0 0; }
+        .layer-top { animation-delay: 1.2s; width: 90px; height: 35px; background: #a1887f; margin-bottom: -5px; position: relative; border-radius: 5px 5px 0 0; }
+        .icing { width: 100%; height: 10px; background: #fff; position: absolute; top: 0; border-radius: 5px 5px 0 0; }
+        .candle { animation-delay: 1.7s; width: 10px; height: 30px; background: #fff176; position: relative; cursor: pointer; }
+
+        @keyframes fallIn {
+            0% { transform: translateY(-300px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        /* 4. Flame, Smoke, & Glow Logic */
+        .flame {
+            width: 14px; height: 22px; background: orange; border-radius: 50% 50% 20% 20%;
+            position: absolute; top: -22px; left: -2px; 
+            animation: flicker 0.5s infinite alternate;
+            transition: all 0.4s ease;
+        }
+
+        .flame.out { opacity: 0; transform: scale(0); }
+
+        /* Smoke Physics */
+        .smoke {
+            position: absolute;
+            top: -15px; left: 50%; transform: translateX(-50%);
+            width: 8px; height: 20px; background: rgba(255, 255, 255, 0.3);
+            filter: blur(5px); border-radius: 50%; opacity: 0; pointer-events: none;
+        }
+
+        /* Trigger smoke when flame is out */
+        .flame.out + .smoke {
+            animation: drift-up 2s ease-out forwards;
+        }
+
+        @keyframes drift-up {
+            0% { transform: translateX(-50%) translateY(0) scale(1); opacity: 0.6; }
+            100% { transform: translateX(-30%) translateY(-50px) scale(2.3); opacity: 0; }
+        }
+
+        .surprise-message {
+            position: absolute;
+            top: -75px; 
+            left: 50%;
+            transform: translateX(-50%) translateY(10px);
+            font-family: sans-serif;
+            font-weight: bold;
+            color: #fff;
+            font-size: 1.4rem;
+            opacity: 0;
+            transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            white-space: nowrap;
+            z-index: 100;
+        }
+
+        .flame.out ~ .surprise-message {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+            animation: glow-pulse 1.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow-pulse {
+            from { text-shadow: 0 0 10px #fff, 0 0 20px #ff4081; transform: translateX(-50%) scale(1); }
+            to { text-shadow: 0 0 15px #fff, 0 0 45px #ff4081; transform: translateX(-50%) scale(1.1); }
+        }
+
+        /* 5. Centered Birthday Text */
+        .happy-birthday {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Brush Script MT', cursive, sans-serif;
+            color: #c2185b;
+            font-size: 2.5rem;
+            white-space: nowrap;
+            overflow: hidden;
+            width: 0;
+            text-align: center;
+            margin: 0;
+            animation: painting 2s steps(20) forwards 2.5s;
+            transition: color 0.8s ease;
+        }
+
+        .canvas.night-mode .happy-birthday {
+            color: #ff80ab;
+        }
+
+        @keyframes painting { from { width: 0; } to { width: 320px; } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        @keyframes flicker { from { transform: scale(1); } to { transform: scale(1.1); } }
+    </style>
+</head>
+<body>
+
+    <div class="canvas">
+        <span class="confetti square"></span>
+        <span class="confetti circle"></span>
+        <span class="confetti triangle"></span>
+        <span class="confetti square"></span>
+        <span class="confetti circle"></span>
+
+        <div class="cake-group">
+            <div class="candle" onclick="handleCandleClick()">
+                <div class="flame" id="flame"></div>
+                <div class="smoke" id="smoke"></div>
+                <div class="surprise-message">Make a Wish! ✨</div>
+            </div>
+            
+            <div class="layer layer-top"><div class="icing"></div></div>
+            <div class="layer layer-bottom"><div class="icing"></div></div>
+            <div class="plate"></div>
+        </div>
+
+        <h1 class="happy-birthday">Happy Birthday!</h1>
+    </div>
+
+    <script>
+        // Synthesizing a "Pouf" sound using Web Audio API
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playPoufSound() {
+            const bufferSize = audioCtx.sampleRate * 0.4;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) { data[i] = Math.random() * 2 - 1; }
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(800, audioCtx.currentTime);
+            filter.frequency.exponentialRampToValueAtTime(10, audioCtx.currentTime + 0.3);
+
+            const gainNode = audioCtx.createGain();
+            gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+
+            noise.connect(filter);
+            filter.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            noise.start();
+        }
+
+        function handleCandleClick() {
+            const flame = document.getElementById('flame');
+            const canvas = document.querySelector('.canvas');
+            
+            if (!flame.classList.contains('out')) {
+                playPoufSound();
+            }
+            
+            flame.classList.toggle('out');
+            canvas.classList.toggle('night-mode');
+        }
+    </script>
+</body>
+</html>
